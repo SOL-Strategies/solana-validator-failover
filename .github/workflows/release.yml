@@ -13,7 +13,7 @@ permissions:
 
 env:
   # Includes the crypto/x509 mitigation for CVE-2026-111943.
-  GOTOOLCHAIN: go1.27.3
+  GOTOOLCHAIN: go1.27.5
 
 jobs:
   test:

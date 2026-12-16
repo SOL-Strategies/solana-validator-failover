@@ -10,11 +10,11 @@ numbers=$(printf '%s\n' "$version" | sed -n 's/^go\([0-9][0-9]*\)\.\([0-9][0-9]*
 set -- $numbers
 if [ "$#" -eq 3 ]; then
     if [ "$1" -eq 1 ] && {
-        { [ "$2" -eq 27 ] && [ "$3" -ge 3 ]; } ||
+        { [ "$2" -eq 27 ] && [ "$3" -ge 5 ]; } ||
         [ "$2" -gt 27 ];
     }; then
         exit 0
     fi
 fi
-printf 'Unsupported Go compiler %s: use stable Go 1.27.3 or a later release (CVE-2026-111943).\n' "$version" >&2
+printf 'Unsupported Go compiler %s: use stable Go 1.27.5 or a later release.\n' "$version" >&2
 exit 1
