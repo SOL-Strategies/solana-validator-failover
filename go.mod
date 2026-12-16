@@ -1,6 +1,6 @@
 module github.com/sol-strategies/solana-validator-failover
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/charmbracelet/huh v0.7.0

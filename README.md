@@ -108,7 +108,7 @@ Download and install the latest [release](https://github.com/SOL-Strategies/sola
 
 ### From source
 
-Use **Go 1.27.3 or a later stable release**. This branch requires the current stable Go series with the eMudhra certificate mitigation (CVE-2026-111943). The build scripts enforce this minimum. You can select the patched compiler without replacing your system installation: `GOTOOLCHAIN=go1.27.3 make build`.
+Use **Go 1.27.5 or a later stable release**. The build scripts enforce this minimum. To select Go 1.27.5 for a local build, run `GOTOOLCHAIN=go1.27.5 make build`.
 
 1. **Clone the repository:**
    ```bash

@@ -1,4 +1,4 @@
-FROM golang:1.27.3-trixie
+FROM golang:1.27.5-trixie
 ARG APP_VERSION
 ARG APP_NAME
 ARG BUILD_OS_ARCH_LIST
