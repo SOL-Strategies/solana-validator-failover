@@ -9,6 +9,7 @@ import (
 var (
 	// Validator available to all commands
 	notADrill             bool
+	noPostVoteCheck       bool
 	noWaitForHealthy      bool
 	noMinTimeToLeaderSlot bool
 	autoConfirm           bool
@@ -30,6 +31,7 @@ var (
 
 			err = v.Failover(validator.FailoverParams{
 				NotADrill:             notADrill, // ignored when run on active node
+				NoPostVoteCheck:       noPostVoteCheck,
 				NoWaitForHealthy:      noWaitForHealthy,
 				NoMinTimeToLeaderSlot: noMinTimeToLeaderSlot, // ignored when run on passive node
 				AutoConfirm:           autoConfirm,
@@ -45,6 +47,7 @@ var (
 
 func init() {
 	runCmd.Flags().BoolVar(&notADrill, "not-a-drill", false, "execute failover for real (not a drill)")
+	runCmd.Flags().BoolVar(&noPostVoteCheck, "no-post-vote-check", false, "skip post-failover voting verification on the validator that starts passive. No-op on the validator that starts active")
 	runCmd.Flags().BoolVar(&noWaitForHealthy, "no-wait-for-healthy", false, "don't wait for node to report being healthy by calling <config.validator.rpc_address>/health")
 	runCmd.Flags().BoolVar(&noMinTimeToLeaderSlot, "no-min-time-to-leader-slot", false, "when run on an active node, don't wait until it has no leader slots in the next <config.validator.min_time_to_leader_slot> (default: 5m) - ignored when run on a passive node")
 	runCmd.Flags().BoolVarP(&autoConfirm, "yes", "y", false, "automatically answer yes to all prompts")

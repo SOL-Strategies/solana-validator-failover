@@ -30,7 +30,7 @@ func TestHandoffProtocol(t *testing.T) {
 			t.Run(source+"_to_"+destination, func(t *testing.T) { runHandoff(t, source, destination, "confirmed") })
 		}
 	}
-	for _, mode := range []string{"disabled", "timeout", "dry-run", "malformed", "activation-failed", "stale-history"} {
+	for _, mode := range []string{"disabled", "skip-post-vote-check", "timeout", "dry-run", "malformed", "activation-failed", "stale-history"} {
 		t.Run(mode, func(t *testing.T) { runHandoff(t, "firedancer", "firedancer", mode) })
 	}
 }
@@ -177,7 +177,18 @@ func runHandoff(t *testing.T, sourceFamily, destinationFamily, mode string) {
 	port := socket.LocalAddr().(*net.UDPAddr).Port
 	require.NoError(t, socket.Close())
 	enabled := mode != "disabled"
-	server, err := NewServerFromConfig(ServerConfig{Port: port, PassiveNodeInfo: infos[1], SolanaRPCClient: solana.NewRPCClient(solana.NewClientParams{LocalRPCURL: infos[1].RPCAddress, ClusterRPCURL: rpcServer.URL}), RPCURL: infos[1].RPCAddress, AutoConfirm: true, IsDryRunFailover: mode == "dry-run", HandoffTimeout: time.Second, HandoffPollInterval: time.Millisecond, MonitorConfig: MonitorConfig{Voting: VotingConfig{enabled, 50 * time.Millisecond, time.Millisecond}}})
+	server, err := NewServerFromConfig(ServerConfig{
+		Port:                port,
+		PassiveNodeInfo:     infos[1],
+		SolanaRPCClient:     solana.NewRPCClient(solana.NewClientParams{LocalRPCURL: infos[1].RPCAddress, ClusterRPCURL: rpcServer.URL}),
+		RPCURL:              infos[1].RPCAddress,
+		AutoConfirm:         true,
+		IsDryRunFailover:    mode == "dry-run",
+		NoPostVoteCheck:     mode == "skip-post-vote-check",
+		HandoffTimeout:      time.Second,
+		HandoffPollInterval: time.Millisecond,
+		MonitorConfig:       MonitorConfig{Voting: VotingConfig{enabled, 50 * time.Millisecond, time.Millisecond}},
+	})
 	require.NoError(t, err)
 	serverResult := make(chan error, 1)
 	go func() { serverResult <- server.Start() }()
@@ -228,10 +239,19 @@ func runHandoff(t *testing.T, sourceFamily, destinationFamily, mode string) {
 		require.ErrorContains(t, clientErr, "voting unverified")
 		require.ErrorContains(t, serverErr, "voting unverified")
 	}
-	if mode == "disabled" || mode == "dry-run" {
+	switch mode {
+	case "disabled", "dry-run":
 		require.Zero(t, voteCalls.Load())
-	}
-	if mode == "confirmed" {
+		require.Equal(t, mode, client.failoverStream.message.Voting.Status)
+		require.Equal(t, mode, server.failoverStream.message.Voting.Status)
+	case "skip-post-vote-check":
+		require.EqualValues(t, 2, voteCalls.Load(), "expected one pre-handover vote lookup per peer")
+		require.Equal(t, "skipped", client.failoverStream.message.Voting.Status)
+		require.Equal(t, "skipped", server.failoverStream.message.Voting.Status)
+		summary, err := RenderFailoverSummary(server.failoverStream.BuildSummaryData())
+		require.NoError(t, err)
+		require.Contains(t, summary, "⏭ Voting check skipped")
+	case "confirmed":
 		require.Equal(t, "confirmed", server.failoverStream.message.Voting.Status)
 	}
 }

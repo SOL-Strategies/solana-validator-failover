@@ -73,6 +73,21 @@ func TestPersistentPreRun_CLILevelOverridesConfig(t *testing.T) {
 	assert.Equal(t, "warn", loadedConfig.Log.Level)
 }
 
+func TestNoPostVoteCheckFlag(t *testing.T) {
+	flag := runCmd.Flags().Lookup("no-post-vote-check")
+	require.NotNil(t, flag)
+	previousValue, previousChanged := noPostVoteCheck, flag.Changed
+	t.Cleanup(func() {
+		noPostVoteCheck = previousValue
+		flag.Changed = previousChanged
+	})
+
+	require.Equal(t, "false", flag.DefValue)
+	assert.Contains(t, runCmd.UsageString(), "No-op on the validator that starts active")
+	require.NoError(t, runCmd.ParseFlags([]string{"--no-post-vote-check"}))
+	assert.True(t, noPostVoteCheck)
+}
+
 func TestRemovedTransferAndTowerFlags(t *testing.T) {
 	for _, flag := range []string{"skip-tower-sync", "skip-history-transfer"} {
 		require.Nil(t, runCmd.Flags().Lookup(flag))
