@@ -13,6 +13,8 @@ import (
 	"github.com/sol-strategies/solana-validator-failover/internal/style"
 )
 
+const dryRunLiveReminder = "To run a live failover, re-run on the passive validator with --real or --not-a-drill."
+
 // PlanData holds all data needed to render the failover plan template.
 type PlanData struct {
 	VotingMonitoringEnabled bool
@@ -199,7 +201,7 @@ func RenderFailoverPlan(data PlanData) (string, error) {
   {{ Purple " Voting:" }} {{ if .IsDryRun }}not performed (dry run){{ else if .VotingMonitoringEnabled }}verify certified participation{{ else }}verification disabled{{ end }}
   {{ Purple "   Plan:" }} {{ planSummaryLines .ActiveNodeInfo.Hostname .PassiveNodeInfo.Hostname .ActiveNodeInfo.Consensus .Hooks .Rollback }}
   {{ Purple "Version:" }} {{ Muted .AppVersion }}
-{{ if .IsDryRun }}{{ Blue "   Note:" }} {{ Muted "dry run — re-run with" }} {{ LightGrey "--not-a-drill" }} {{ Muted "on the passive node to do for realsies." }}{{ else }}{{ Warning "Warning:" }} {{ Muted "This is a real failover — identities will be changed on both nodes." }}{{ end }}
+{{ if .IsDryRun }}{{ Blue "   Note:" }} {{ Muted "` + dryRunLiveReminder + `" }}{{ else }}{{ Warning "Warning:" }} {{ Muted "This is a real failover — identities will be changed on both nodes." }}{{ end }}
   {{ HRule }}
 `)
 	if err != nil {

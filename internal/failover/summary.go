@@ -127,6 +127,9 @@ func RenderFailoverSummary(data SummaryData) (string, error) {
   {{- else }}
     {{- Purple "Post-failover voting check:" }} {{ if eq .Voting.Status "disabled" }}{{ LightGrey "disabled" }}{{ else if eq .Voting.Status "dry-run" }}{{ LightGrey "not performed (dry run)" }}{{ else }}{{ Passive "unverified" false }}{{ end }}
   {{- end }}
+  {{- if .IsDryRun }}
+  {{ Muted "` + dryRunLiveReminder + `" }}
+  {{- end }}
 `)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse template: %w", err)

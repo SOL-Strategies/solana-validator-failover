@@ -50,13 +50,13 @@ sequenceDiagram
 
 ```shell
 # 1. Run on the passive node first — starts a server waiting for the active node
-solana-validator-failover run --not-a-drill
+solana-validator-failover run --real
 
 # 2. Run on the active node — connects to the passive peer and initiates the handover
 solana-validator-failover run
 ```
 
-By default, `run` executes in **dry-run mode**: it displays and simulates the handoff without executing identity commands. It sends the current source snapshot, verifies the digest, and installs it at a temporary destination path that is removed when the dry run ends. A missing native Firedancer import directory is created with `0700` permissions and left in place. The source remains voting during a dry run, so its snapshot may not include history written before an actual demotion. Pass `--not-a-drill` on the **passive** node to execute for real.
+By default, `run` executes in **dry-run mode**: it displays and simulates the handoff without executing identity commands. It sends the current source snapshot, verifies the digest, and installs it at a temporary destination path that is removed when the dry run ends. A missing native Firedancer import directory is created with `0700` permissions and left in place. The source remains voting during a dry run, so its snapshot may not include history written before an actual demotion. Pass `--real` or `--not-a-drill` on the **passive** node to run a live failover.
 
 Release 0.2.0 supports **Alpenglow only**, with Agave/Jito-Solana ↔ Agave/Jito-Solana, Agave/Jito-Solana ↔ native Firedancer, and native Firedancer ↔ native Firedancer failovers. Both nodes verify consensus through their own local RPC at startup and handshake, including matching Alpenglow genesis slots. Unavailable RPC, migration, or disagreement prevents failover.
 
@@ -74,12 +74,13 @@ Validator patches and custom identity-transition RPC are no longer required. `fi
 
 | Flag                           | Default | Description                                                                                                                                                       |
 | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--not-a-drill`                | `false` | Execute failover for real. Effective on the passive node; ignored on the active node.                                                                             |
+| `--real`, `--not-a-drill`      | `false` | Run a live failover on the passive node. No-op on the active node. |
+| `--now`                      | `false` | Enable both wait-skip flags for this invocation. Skips the local RPC health wait on either node and the leader-slot wait on the active node. |
 | `--no-post-vote-check`        | `false` | Skip post-failover voting verification on the validator that starts passive. No-op on the validator that starts active. |
-| `--no-wait-for-healthy`        | `false` | Skip waiting for the node to report healthy at `<rpc_address>/health`.                                                                                            |
+| `--no-wait-for-healthy`        | `false` | Skip the local RPC health wait at `<rpc_address>/health` on either node. |
 | `--no-min-time-to-leader-slot` | `false` | Skip waiting for the active node to have no leader slots in the next `min_time_to_leader_slot` window. Effective on the active node; ignored on the passive node. |
 | `-y, --yes`                    | `false` | Skip all interactive confirmation prompts.                                                                                                                        |
-| `--to-peer <name\|ip>`         | —       | When run on the active node, auto-select a peer by its configured name or IP address, skipping the interactive selector. Ignored on the passive node.             |
+| `--to <name\|ip>`, `--to-peer <name\|ip>` | — | Select a peer by name or IP address on the active node, skipping the interactive selector. |
 
 #### Persistent flags
 
@@ -91,11 +92,11 @@ Validator patches and custom identity-transition RPC are no longer required. `fi
 
 ### Peer selection
 
-The active node **always prompts you to select a peer**, even when only one is configured. Use `--to-peer <name|ip>` to skip the prompt — useful for scripted or non-interactive failovers:
+The active node prompts you to select a peer, even when only one is configured. Use `--to <name|ip>` or `--to-peer <name|ip>` to skip the prompt.
 
 ```shell
 # Skip peer selection prompt by name
-solana-validator-failover run --to-peer backup-validator-region-x
+solana-validator-failover run --to backup-validator-region-x
 
 # Fully non-interactive (skip peer selection and all confirmation prompts)
 solana-validator-failover run --to-peer backup-validator-region-x --yes
