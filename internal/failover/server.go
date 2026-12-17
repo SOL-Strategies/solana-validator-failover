@@ -29,6 +29,7 @@ type ServerConfig struct {
 	SolanaRPCClient   solana.ClientInterface
 	RPCURL            string
 	IsDryRunFailover  bool
+	NoPostVoteCheck   bool
 	Hooks             hooks.FailoverHooks
 	MonitorConfig     MonitorConfig
 	AutoConfirm       bool
@@ -58,6 +59,7 @@ type Server struct {
 	rpcURL              string
 	failoverStream      *Stream
 	isDryRunFailover    bool
+	noPostVoteCheck     bool
 	activeConn          *quic.Conn
 	hooks               hooks.FailoverHooks
 	monitorConfig       MonitorConfig
@@ -100,6 +102,7 @@ func NewServerFromConfig(config ServerConfig) (*Server, error) {
 		solanaRPCClient:     config.SolanaRPCClient,
 		rpcURL:              config.RPCURL,
 		isDryRunFailover:    config.IsDryRunFailover,
+		noPostVoteCheck:     config.NoPostVoteCheck,
 		hooks:               config.Hooks,
 		monitorConfig:       config.MonitorConfig,
 		handoffTimeout:      config.HandoffTimeout,
@@ -495,7 +498,9 @@ func (s *Server) handleFailoverStream(stream *quic.Stream) {
 
 	s.logger.Infof("%s connected from %s - failover plan:", s.failoverStream.GetActiveNodeInfo().Hostname, s.activeConn.RemoteAddr())
 
-	if err := s.failoverStream.ConfirmFailover(s.hooks, s.rollback, activeRPCURL, passiveRPCURL, s.autoConfirm); err != nil {
+	skipPostVoteCheck := s.monitorConfig.Voting.Enabled && s.noPostVoteCheck
+	postHandoffVotingEnabled := s.monitorConfig.Voting.Enabled && !skipPostVoteCheck
+	if err := s.failoverStream.ConfirmFailover(s.hooks, s.rollback, activeRPCURL, passiveRPCURL, s.autoConfirm, postHandoffVotingEnabled); err != nil {
 		s.logger.Error("failover cancelled", "err", err)
 
 		// Send error message to client before exiting
@@ -685,6 +690,8 @@ func (s *Server) handleFailoverStream(stream *quic.Stream) {
 
 	if s.isDryRunFailover {
 		s.failoverStream.message.Voting = VotingResult{Status: "dry-run"}
+	} else if skipPostVoteCheck {
+		s.failoverStream.message.Voting = VotingResult{Status: "skipped", VoteAccount: passiveInfo.VoteAccount, Watermark: historyWatermark}
 	} else {
 		s.failoverStream.message.Voting, err = verifyVoting(s.ctx, s.solanaRPCClient, expectedActivePubkey, passiveInfo.VoteAccount, historyWatermark, s.monitorConfig.Voting)
 		if err != nil {

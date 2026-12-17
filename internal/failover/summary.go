@@ -120,7 +120,13 @@ func RenderFailoverSummary(data SummaryData) (string, error) {
         {{ Muted "at_slot  =" }} {{ LightGrey (FormatSlot .FailoverEndSlot) }}
 
   {{ if .IsDryRun }}{{ Blue (printf "✓ Dry run complete in %s%s" (FormatDuration .TotalDuration) (SlotsSuffix .SlotsDuration)) }}{{ else if .SuccessfullyCompleted }}{{ Active (printf "✓ Failover complete in %s%s" (FormatDuration .TotalDuration) (SlotsSuffix .SlotsDuration)) false }}{{ else }}{{ Passive "Identity handover completed; voting unverified" false }}{{ end }}
-  {{ if eq .Voting.Status "confirmed" }}{{ Active (printf "✓ Voting check confirmed in %s %s (%s → %s)" (FormatDuration .Voting.Duration) (trimPrefix (SlotsSuffix .VotingSlotDelta) ", ") (FormatSlot .Voting.FirstSlot) (FormatSlot .Voting.LastSlot)) false }}{{ else }}{{ Purple "Post-failover voting check:" }} {{ if eq .Voting.Status "disabled" }}{{ LightGrey "disabled" }}{{ else if eq .Voting.Status "dry-run" }}{{ LightGrey "not performed (dry run)" }}{{ else }}{{ Passive "unverified" false }}{{ end }}{{ end }}
+  {{ if eq .Voting.Status "confirmed" }}
+    {{- Active (printf "✓ Voting check confirmed in %s %s (%s → %s)" (FormatDuration .Voting.Duration) (trimPrefix (SlotsSuffix .VotingSlotDelta) ", ") (FormatSlot .Voting.FirstSlot) (FormatSlot .Voting.LastSlot)) false }}
+  {{- else if eq .Voting.Status "skipped" }}
+    {{- Warning "⏭ Voting check skipped" }}
+  {{- else }}
+    {{- Purple "Post-failover voting check:" }} {{ if eq .Voting.Status "disabled" }}{{ LightGrey "disabled" }}{{ else if eq .Voting.Status "dry-run" }}{{ LightGrey "not performed (dry run)" }}{{ else }}{{ Passive "unverified" false }}{{ end }}
+  {{- end }}
 `)
 	if err != nil {
 		return "", fmt.Errorf("failed to parse template: %w", err)

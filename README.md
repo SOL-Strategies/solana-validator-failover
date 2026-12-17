@@ -75,6 +75,7 @@ Validator patches and custom identity-transition RPC are no longer required. `fi
 | Flag                           | Default | Description                                                                                                                                                       |
 | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--not-a-drill`                | `false` | Execute failover for real. Effective on the passive node; ignored on the active node.                                                                             |
+| `--no-post-vote-check`        | `false` | Skip post-failover voting verification on the validator that starts passive. No-op on the validator that starts active. |
 | `--no-wait-for-healthy`        | `false` | Skip waiting for the node to report healthy at `<rpc_address>/health`.                                                                                            |
 | `--no-min-time-to-leader-slot` | `false` | Skip waiting for the active node to have no leader slots in the next `min_time_to_leader_slot` window. Effective on the active node; ignored on the passive node. |
 | `-y, --yes`                    | `false` | Skip all interactive confirmation prompts.                                                                                                                        |
@@ -177,6 +178,14 @@ Alpenglow votes travel off-chain, while reward/finalization certificates update 
 By default, the destination verifies two distinct advancing `lastVote` observations at finalized commitment, beyond both the outgoing history's highest vote/root and a cluster slot captured after activation. This excludes delayed certificates for votes signed before handover. It uses standard cluster RPC (`getVoteAccounts` and `getSlot`) with the configured endpoint fallback list. The cluster must be progressing and include this validator's votes in certificates for verification to succeed.
 
 The receiving node's `validator.failover.monitor.voting` config controls this check. Set `enabled: false` to finish after the identity handover, post-hooks, and gossip checks. The plan and summary explicitly report that voting verification is disabled. Dry runs never verify voting.
+
+Run the following command on the receiving node while it is passive to skip verification for a single failover.
+
+```shell
+solana-validator-failover run --not-a-drill --no-post-vote-check
+```
+
+The flag skips post-failover verification when `enabled: true`, including when the setting defaults to `true`. Both peers still look up and match the vote account before handover. The flag is a no-op when verification is already disabled or when passed on the node that starts active.
 
 When enabled, `validator.client.vote_account` can select the vote account explicitly. Otherwise, each peer discovers the unique account associated with the active identity, including delinquent accounts. Missing, ambiguous, conflicting, or mismatched accounts prevent demotion.
 

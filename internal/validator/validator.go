@@ -30,6 +30,7 @@ import (
 // FailoverParams are the parameters for running a failover
 type FailoverParams struct {
 	NotADrill             bool
+	NoPostVoteCheck       bool
 	NoWaitForHealthy      bool
 	NoMinTimeToLeaderSlot bool
 	MinTimeToLeaderSlot   time.Duration
@@ -984,6 +985,7 @@ func (v *Validator) makeActive(params FailoverParams) (err error) {
 		SolanaRPCClient:     v.solanaRPCClient,
 		RPCURL:              v.RPCAddress,
 		IsDryRunFailover:    !params.NotADrill,
+		NoPostVoteCheck:     params.NoPostVoteCheck,
 		Hooks:               v.Hooks,
 		Rollback:            v.Rollback,
 		AutoConfirm:         params.AutoConfirm,

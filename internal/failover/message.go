@@ -31,5 +31,5 @@ type Message struct {
 	FailoverStartSlot                  uint64
 	FailoverEndSlot                    uint64
 	Voting                             VotingResult
-	VotingMonitoringEnabled            bool
+	VotingMonitoringEnabled            bool // Source must validate the vote account before handover.
 }

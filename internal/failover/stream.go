@@ -296,14 +296,14 @@ func (s *Stream) buildHookTemplateDataForPassiveNode(isPreFailover bool, rpcURL 
 // it shows confirmation message and waits for user to confirm. once confirmed
 // it allows the stream to proceed and the active node begins setting identity
 // and vote-history transfer
-func (s *Stream) ConfirmFailover(failoverHooks hooks.FailoverHooks, rollback hooks.RollbackConfig, activeRPCURL, passiveRPCURL string, autoConfirm bool) (err error) {
+func (s *Stream) ConfirmFailover(failoverHooks hooks.FailoverHooks, rollback hooks.RollbackConfig, activeRPCURL, passiveRPCURL string, autoConfirm, postHandoffVotingEnabled bool) (err error) {
 	data := PlanData{
 		IsDryRun:                s.message.IsDryRunFailover,
 		HandoffStrategy:         s.message.HandoffStrategy,
 		ActiveNodeInfo:          s.message.ActiveNodeInfo,
 		PassiveNodeInfo:         s.message.PassiveNodeInfo,
 		AppVersion:              pkgconstants.AppVersion,
-		VotingMonitoringEnabled: s.message.VotingMonitoringEnabled,
+		VotingMonitoringEnabled: postHandoffVotingEnabled,
 		Hooks:                   failoverHooks,
 		Rollback:                rollback,
 		ActivePreHookData:       s.buildHookTemplateDataForActiveNode(true, activeRPCURL),
