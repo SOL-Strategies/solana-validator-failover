@@ -88,6 +88,69 @@ func TestNoPostVoteCheckFlag(t *testing.T) {
 	assert.True(t, noPostVoteCheck)
 }
 
+func TestRunFlagAliases(t *testing.T) {
+	resetRootTestState(t)
+	appLogging.Configure("warn", "json", "")
+	for _, name := range []string{"now", "real", "to"} {
+		require.Contains(t, runCmd.UsageString(), "--"+name)
+	}
+
+	const warning = "--now skips the local RPC health wait. On the active validator, it also skips the leader-slot wait."
+	for _, tc := range []struct {
+		name       string
+		args       []string
+		skipHealth bool
+		skipLeader bool
+		live       bool
+		peer       string
+		warn       bool
+	}{
+		{name: "defaults"},
+		{name: "health only", args: []string{"--no-wait-for-healthy"}, skipHealth: true},
+		{name: "leader only", args: []string{"--no-min-time-to-leader-slot"}, skipLeader: true},
+		{name: "both existing flags", args: []string{"--no-min-time-to-leader-slot", "--no-wait-for-healthy"}, skipHealth: true, skipLeader: true},
+		{name: "now", args: []string{"--now"}, skipHealth: true, skipLeader: true, warn: true},
+		{name: "now with both flags", args: []string{"--no-wait-for-healthy", "--now", "--no-min-time-to-leader-slot"}, skipHealth: true, skipLeader: true, warn: true},
+		{name: "now with explicit false wait flag", args: []string{"--now", "--no-wait-for-healthy=false"}, skipHealth: true, skipLeader: true, warn: true},
+		{name: "now explicitly false", args: []string{"--now=false", "--no-wait-for-healthy"}, skipHealth: true},
+		{name: "real", args: []string{"--real"}, live: true},
+		{name: "not a drill", args: []string{"--not-a-drill"}, live: true},
+		{name: "real last", args: []string{"--not-a-drill=false", "--real"}, live: true},
+		{name: "not a drill last", args: []string{"--real", "--not-a-drill=false"}},
+		{name: "to", args: []string{"--to", "backup"}, peer: "backup"},
+		{name: "to-peer", args: []string{"--to-peer", "backup"}, peer: "backup"},
+		{name: "to last", args: []string{"--to-peer", "backup", "--to", "other"}, peer: "other"},
+		{name: "to-peer last", args: []string{"--to", "backup", "--to-peer", "other"}, peer: "other"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, name := range []string{"now", "real", "not-a-drill", "no-wait-for-healthy", "no-min-time-to-leader-slot", "to", "to-peer"} {
+				flag := runCmd.Flags().Lookup(name)
+				value, changed := flag.Value.String(), flag.Changed
+				t.Cleanup(func() {
+					require.NoError(t, flag.Value.Set(value))
+					flag.Changed = changed
+				})
+			}
+			var output bytes.Buffer
+			log.SetOutput(&output)
+			require.NoError(t, runCmd.ParseFlags(tc.args))
+			params := runFailoverParams()
+			assert.Equal(t, tc.skipHealth, params.NoWaitForHealthy)
+			assert.Equal(t, tc.skipLeader, params.NoMinTimeToLeaderSlot)
+			assert.Equal(t, tc.live, params.NotADrill)
+			assert.Equal(t, tc.peer, params.ToPeer)
+			if tc.warn {
+				var entry map[string]any
+				require.NoError(t, json.Unmarshal(output.Bytes(), &entry))
+				assert.Equal(t, warning, entry["msg"])
+				assert.Equal(t, "warn", entry["level"])
+			} else {
+				assert.Empty(t, output.String())
+			}
+		})
+	}
+}
+
 func TestRemovedTransferAndTowerFlags(t *testing.T) {
 	for _, flag := range []string{"skip-tower-sync", "skip-history-transfer"} {
 		require.Nil(t, runCmd.Flags().Lookup(flag))
